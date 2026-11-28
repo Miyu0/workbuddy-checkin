@@ -37,7 +37,7 @@ jobs:
           WORKBUDDY_DOMAIN: ${{ secrets.WORKBUDDY_DOMAIN }}
           GH_PAT: ${{ secrets.GH_PAT }}
           GH_OWNER: Miyu0
-          GH_REPO: auto-checkin
+          GH_REPO: workbuddy-checkin
         run: |
           set -o pipefail
           python auto_sign.py 2>&1 | tee sign.log
