@@ -1,0 +1,55 @@
+name: WorkBuddy 自动签到（永久续期）
+
+on:
+  schedule:
+    # UTC 00:30 = 北京时间 08:30
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workbuddy-auto-sign
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装 PyNaCl（用于写回轮换后的 token）
+        run: pip install pynacl --quiet
+
+      - name: 刷新 token + 签到 + 自动轮换
+        id: sign
+        env:
+          WORKBUDDY_REFRESH_TOKEN: ${{ secrets.WORKBUDDY_REFRESH_TOKEN }}
+          WORKBUDDY_UID: ${{ secrets.WORKBUDDY_UID }}
+          WORKBUDDY_DOMAIN: ${{ secrets.WORKBUDDY_DOMAIN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GH_OWNER: Miyu0
+          GH_REPO: workbuddy-checkin
+        run: |
+          set -o pipefail
+          python auto_sign.py 2>&1 | tee sign.log
+          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: 结果摘要
+        if: always()
+        run: |
+          {
+            echo "## WorkBuddy 签到结果（自动续期）"
+            echo ""
+            echo '```'
+            cat sign.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
