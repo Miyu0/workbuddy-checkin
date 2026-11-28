@@ -2,8 +2,8 @@ name: WorkBuddy 自动签到（永久续期）
 
 on:
   schedule:
-    # UTC 00:30 = 北京时间 08:30
-    - cron: "30 0 * * *"
+    # UTC 16:00 = 北京时间次日 00:00
+    - cron: "0 16 * * *"
   workflow_dispatch:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
           WORKBUDDY_DOMAIN: ${{ secrets.WORKBUDDY_DOMAIN }}
           GH_PAT: ${{ secrets.GH_PAT }}
           GH_OWNER: Miyu0
-          GH_REPO: workbuddy-checkin
+          GH_REPO: auto-checkin
         run: |
           set -o pipefail
           python auto_sign.py 2>&1 | tee sign.log
