@@ -1,40 +1,36 @@
-name: dzmm recon
+name: dzmm recon2
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch JS and extract tRPC procedure names
+      - name: Extract signin/task procedure names with context
         run: |
-          echo "=== fetch homepage ==="
           curl -sL --max-time 30 https://www.dzmm.ai/ -o /tmp/home.html
-          echo "homepage size: $(wc -c < /tmp/home.html)"
           grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/home.html | sort -u > /tmp/chunks.txt
-          echo "chunks from homepage:"
-          cat /tmp/chunks.txt
-          # also get the full deps list from main chunk
-          curl -sL --max-time 30 https://www.dzmm.ai/assets/BkDCvKBT.js -o /tmp/main.js
           curl -sL --max-time 30 https://www.dzmm.ai/assets/CPj4nzlF.js -o /tmp/shell.js
-          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/main.js /tmp/shell.js | sed 's/.*assets/assets/' | sort -u >> /tmp/chunks.txt
+          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/shell.js | sed 's/.*assets/assets/' >> /tmp/chunks.txt
           sort -u /tmp/chunks.txt -o /tmp/chunks.txt
-          echo "=== total chunks: $(wc -l < /tmp/chunks.txt) ==="
           mkdir -p /tmp/js
-          while read c; do
-            curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" &
-          done < /tmp/chunks.txt
+          while read c; do curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" & done < /tmp/chunks.txt
           wait
-          echo "=== downloaded: $(ls /tmp/js | wc -l) files, $(du -sh /tmp/js | cut -f1) ==="
-          echo "=== procedure-like strings (.method names) ==="
-          cat /tmp/js/* | grep -oE '[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*' | \
-            grep -iE 'sign|checkin|task|daily|credit|point|reward|claim|login|auth|user\.|account|mission|award|attend' | \
-            sort -u | head -200
-          echo "=== trpc paths in source ==="
-          cat /tmp/js/* | grep -oE '/api/trpc/[A-Za-z0-9_.]+' | sort -u | head -200
-          echo "=== chinese keyword contexts ==="
-          for kw in 签到 每日任务 积分 连续签到 领取; do
-            echo "--- $kw ---"
-            grep -rl "$kw" /tmp/js 2>/dev/null | head -5
-            grep -rhoE ".{0,120}$kw.{0,120}" /tmp/js 2>/dev/null | head -8
+          echo "downloaded $(ls /tmp/js|wc -l) files"
+          echo "=== ALL queryOptions/mutationOptions/queryKey/mutate names (full) ==="
+          grep -rhoE '[A-Za-z][A-Za-z0-9_]*\.(queryOptions|mutationOptions|queryKey|mutationKey|useQuery|useMutation)' /tmp/js | sort -u
+          echo "=== sign/checkin/task/credit/reward procedure names ==="
+          grep -rhoE '[A-Za-z][A-Za-z0-9_.]*\.(queryOptions|mutationOptions)' /tmp/js | sort -u | grep -iE 'sign|checkin|task|daily|credit|point|reward|claim|attend|mission|award|login|auth|account\.'
+          echo "=== signIn checkIn occurrences with 250-char context ==="
+          for kw in signIn signInStatus checkIn dailySign taskList claimTask dailyTask getTasks; do
+            echo "--- KW: $kw ---"
+            grep -rhoE ".{0,180}$kw.{0,180}" /tmp/js 2>/dev/null | head -6
           done
-          echo "=== DONE ==="
+          echo "=== 任务中心 chunk D0QTZXMA / Dsd-nOAx2 procedure refs ==="
+          for f in D0QTZXMA.js Dsd-nOAx2.js; do
+            if [ -f /tmp/js/$f ]; then
+              echo "--- $f ---"
+              grep -oE '[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_.]*\.(queryOptions|mutationOptions|useQuery|useMutation)' /tmp/js/$f | sort -u
+              grep -rhoE '.{0,150}(签到|领取|signIn|checkin|claim).{0,150}' /tmp/js/$f | head -10
+            fi
+          done
+          echo "=== DONE2 ==="
