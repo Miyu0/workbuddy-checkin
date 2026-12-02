@@ -1,22 +1,25 @@
-name: dzmm recon6
+name: dzmm recon7
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Find login procedure
+      - name: Find auth login procedure (targeted)
         run: |
-          curl -sL --max-time 30 https://www.dzmm.ai/assets/BkDCvKBT.js -o /tmp/main.js
-          curl -sL --max-time 30 https://www.dzmm.ai/assets/CPj4nzlF.js -o /tmp/shell.js
-          grep -oE '[A-Za-z0-9_.-]+\.js' /tmp/main.js /tmp/shell.js | sed 's/.*://' | sort -u > /tmp/all.txt
+          curl -sL --max-time 30 https://www.dzmm.ai/login -o /tmp/login.html
+          echo "login.html size $(wc -c < /tmp/login.html)"
+          echo "=== chunks in login page ==="
+          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/login.html | sort -u > /tmp/chunks.txt
+          cat /tmp/chunks.txt | head -40
           mkdir -p /tmp/js
-          cat /tmp/all.txt | xargs -P 20 -I{} sh -c 'curl -sL --max-time 20 "https://www.dzmm.ai/assets/{}" -o "/tmp/js/{}"'
+          while read c; do curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" & done < /tmp/chunks.txt
+          wait
           echo "downloaded $(ls /tmp/js|wc -l)"
-          echo "=== router.method.mutationOptions with auth/login/session/email/code/password ==="
-          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'auth|login|logout|session|email|code|password|signup|register|token|refresh' | head -100
-          echo "=== startLogin / switchAccount context ==="
-          grep -rhoE '.{0,300}(startLogin|switchAccount|loginWith|sendCode).{0,300}' /tmp/js | head -12
-          echo "=== login procedure direct strings ==="
-          grep -rhoE '(auth|account|session|user)\.[A-Za-z][A-Za-z0-9_]*\.(login|signIn|sendCode|password|email|refresh|checkGuestAvailability)' /tmp/js | sort -u | head -60
-          echo "=== DONE6 ==="
+          echo "=== auth-related mutationOptions ==="
+          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'auth|login|code|email|phone|sms|password|session|guest|token|register|signup|send' | head -80
+          echo "=== verbatim /api/trpc/<x> string literals ==="
+          cat /tmp/js/* | grep -oE 'api/trpc/[A-Za-z0-9_.]+' | sort -u | head -80
+          echo "=== login/sendCode context ==="
+          grep -rhoE '.{0,200}(sendCode|requestCode|verifyCode|emailCode|smsCode|loginByCode|passwordLogin).{0,200}' /tmp/js | head -12
+          echo "=== DONE7 ==="
