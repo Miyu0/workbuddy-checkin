@@ -1,22 +1,24 @@
-name: dzmm recon8
+name: dzmm recon9
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Dump login chunks details
+      - name: Find auth router procedures
         run: |
-          for f in C3ERRzbM.js CnDAofsT.js DhoIffpM.js; do
-            curl -sL --max-time 30 "https://www.dzmm.ai/assets/$f" -o "/tmp/$f"
-            echo "===== $f size $(wc -c < /tmp/$f) ====="
-            echo "--- all X.y.z.method patterns ---"
-            grep -oE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*' /tmp/$f | sort -u | grep -iE 'auth|login|code|email|phone|sms|password|session|guest|token|regist|sign|send|verify|check' | head -40
-            echo "--- mutationOptions/queryOptions names ---"
-            grep -oE '[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions|useMutation|useQuery)' /tmp/$f | sort -u | head -40
-            echo "--- chinese login/验证码 context ---"
-            grep -rhoE '.{0,150}(登录|验证码|邮箱|密码|手机号|注册).{0,150}' /tmp/$f | head -15
-            echo "--- imports ---"
-            grep -oE 'import[^;]{0,300}' /tmp/$f | head -15
-          done
-          echo "=== DONE8 ==="
+          curl -sL --max-time 30 https://www.dzmm.ai/assets/BkDCvKBT.js -o /tmp/main.js
+          curl -sL --max-time 30 https://www.dzmm.ai/assets/CPj4nzlF.js -o /tmp/shell.js
+          grep -oE '[A-Za-z0-9_.-]+\.js' /tmp/main.js /tmp/shell.js | sed 's/.*://' | sort -u | head -300 > /tmp/all.txt
+          mkdir -p /tmp/js
+          cat /tmp/all.txt | xargs -P 25 -I{} sh -c 'curl -sL --max-time 15 "https://www.dzmm.ai/assets/{}" -o "/tmp/js/{}"'
+          echo "downloaded $(ls /tmp/js|wc -l)"
+          echo "=== X.auth.METHOD patterns (trpc client proxy) ==="
+          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.auth\.[A-Za-z_$][A-Za-z0-9_$]*' /tmp/js | sort -u | head -80
+          echo "=== X.account.METHOD patterns ==="
+          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.account\.[A-Za-z_$][A-Za-z0-9_$]*' /tmp/js | sort -u | head -80
+          echo "=== any .METHOD.mutationOptions containing auth-ish ==="
+          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'login|code|email|phone|sms|password|session|guest|token|regist|signup|send|bind|verify' | head -100
+          echo "=== checkGuestAvailability full context ==="
+          grep -rhoE '.{0,400}checkGuestAvailability.{0,400}' /tmp/js | head -6
+          echo "=== DONE9 ==="
