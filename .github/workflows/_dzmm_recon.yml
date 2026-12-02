@@ -1,27 +1,22 @@
-name: dzmm recon5
+name: dzmm recon6
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Full chunk scan for checkin procedure
+      - name: Find login procedure
         run: |
           curl -sL --max-time 30 https://www.dzmm.ai/assets/BkDCvKBT.js -o /tmp/main.js
           curl -sL --max-time 30 https://www.dzmm.ai/assets/CPj4nzlF.js -o /tmp/shell.js
           grep -oE '[A-Za-z0-9_.-]+\.js' /tmp/main.js /tmp/shell.js | sed 's/.*://' | sort -u > /tmp/all.txt
-          echo "total chunk names: $(wc -l < /tmp/all.txt)"
           mkdir -p /tmp/js
           cat /tmp/all.txt | xargs -P 20 -I{} sh -c 'curl -sL --max-time 20 "https://www.dzmm.ai/assets/{}" -o "/tmp/js/{}"'
-          echo "downloaded: $(ls /tmp/js|wc -l) files, $(du -sh /tmp/js|cut -f1)"
-          echo "=== files containing daily_checkin ==="
-          grep -rl 'daily_checkin' /tmp/js | head -20
-          echo "=== daily_checkin context ==="
-          grep -rhoE '.{0,300}daily_checkin.{0,300}' /tmp/js | head -12
-          echo "=== checkinInitiating context ==="
-          grep -rhoE '.{0,300}checkinInitiating.{0,300}' /tmp/js | head -8
-          echo "=== router.method.mutationOptions full list with checkin/task/claim ==="
-          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'sign|check|task|claim|reward|credit|point|mission|daily' | head -100
-          echo "=== onCheckin / handleCheckin context ==="
-          grep -rhoE '.{0,250}(handleCheckin|onCheckin|startCheckin|doCheckin).{0,250}' /tmp/js | head -10
-          echo "=== DONE5 ==="
+          echo "downloaded $(ls /tmp/js|wc -l)"
+          echo "=== router.method.mutationOptions with auth/login/session/email/code/password ==="
+          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'auth|login|logout|session|email|code|password|signup|register|token|refresh' | head -100
+          echo "=== startLogin / switchAccount context ==="
+          grep -rhoE '.{0,300}(startLogin|switchAccount|loginWith|sendCode).{0,300}' /tmp/js | head -12
+          echo "=== login procedure direct strings ==="
+          grep -rhoE '(auth|account|session|user)\.[A-Za-z][A-Za-z0-9_]*\.(login|signIn|sendCode|password|email|refresh|checkGuestAvailability)' /tmp/js | sort -u | head -60
+          echo "=== DONE6 ==="
