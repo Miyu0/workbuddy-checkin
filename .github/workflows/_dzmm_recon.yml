@@ -1,25 +1,22 @@
-name: dzmm recon7
+name: dzmm recon8
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Find auth login procedure (targeted)
+      - name: Dump login chunks details
         run: |
-          curl -sL --max-time 30 https://www.dzmm.ai/login -o /tmp/login.html
-          echo "login.html size $(wc -c < /tmp/login.html)"
-          echo "=== chunks in login page ==="
-          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/login.html | sort -u > /tmp/chunks.txt
-          cat /tmp/chunks.txt | head -40
-          mkdir -p /tmp/js
-          while read c; do curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" & done < /tmp/chunks.txt
-          wait
-          echo "downloaded $(ls /tmp/js|wc -l)"
-          echo "=== auth-related mutationOptions ==="
-          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'auth|login|code|email|phone|sms|password|session|guest|token|register|signup|send' | head -80
-          echo "=== verbatim /api/trpc/<x> string literals ==="
-          cat /tmp/js/* | grep -oE 'api/trpc/[A-Za-z0-9_.]+' | sort -u | head -80
-          echo "=== login/sendCode context ==="
-          grep -rhoE '.{0,200}(sendCode|requestCode|verifyCode|emailCode|smsCode|loginByCode|passwordLogin).{0,200}' /tmp/js | head -12
-          echo "=== DONE7 ==="
+          for f in C3ERRzbM.js CnDAofsT.js DhoIffpM.js; do
+            curl -sL --max-time 30 "https://www.dzmm.ai/assets/$f" -o "/tmp/$f"
+            echo "===== $f size $(wc -c < /tmp/$f) ====="
+            echo "--- all X.y.z.method patterns ---"
+            grep -oE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*' /tmp/$f | sort -u | grep -iE 'auth|login|code|email|phone|sms|password|session|guest|token|regist|sign|send|verify|check' | head -40
+            echo "--- mutationOptions/queryOptions names ---"
+            grep -oE '[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions|useMutation|useQuery)' /tmp/$f | sort -u | head -40
+            echo "--- chinese login/验证码 context ---"
+            grep -rhoE '.{0,150}(登录|验证码|邮箱|密码|手机号|注册).{0,150}' /tmp/$f | head -15
+            echo "--- imports ---"
+            grep -oE 'import[^;]{0,300}' /tmp/$f | head -15
+          done
+          echo "=== DONE8 ==="
