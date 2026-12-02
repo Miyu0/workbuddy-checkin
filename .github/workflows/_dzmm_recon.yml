@@ -1,36 +1,20 @@
-name: dzmm recon2
+name: dzmm recon3
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Extract signin/task procedure names with context
+      - name: Deep extract task-center chunk
         run: |
-          curl -sL --max-time 30 https://www.dzmm.ai/ -o /tmp/home.html
-          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/home.html | sort -u > /tmp/chunks.txt
-          curl -sL --max-time 30 https://www.dzmm.ai/assets/CPj4nzlF.js -o /tmp/shell.js
-          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/shell.js | sed 's/.*assets/assets/' >> /tmp/chunks.txt
-          sort -u /tmp/chunks.txt -o /tmp/chunks.txt
-          mkdir -p /tmp/js
-          while read c; do curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" & done < /tmp/chunks.txt
-          wait
-          echo "downloaded $(ls /tmp/js|wc -l) files"
-          echo "=== ALL queryOptions/mutationOptions/queryKey/mutate names (full) ==="
-          grep -rhoE '[A-Za-z][A-Za-z0-9_]*\.(queryOptions|mutationOptions|queryKey|mutationKey|useQuery|useMutation)' /tmp/js | sort -u
-          echo "=== sign/checkin/task/credit/reward procedure names ==="
-          grep -rhoE '[A-Za-z][A-Za-z0-9_.]*\.(queryOptions|mutationOptions)' /tmp/js | sort -u | grep -iE 'sign|checkin|task|daily|credit|point|reward|claim|attend|mission|award|login|auth|account\.'
-          echo "=== signIn checkIn occurrences with 250-char context ==="
-          for kw in signIn signInStatus checkIn dailySign taskList claimTask dailyTask getTasks; do
-            echo "--- KW: $kw ---"
-            grep -rhoE ".{0,180}$kw.{0,180}" /tmp/js 2>/dev/null | head -6
-          done
-          echo "=== 任务中心 chunk D0QTZXMA / Dsd-nOAx2 procedure refs ==="
-          for f in D0QTZXMA.js Dsd-nOAx2.js; do
-            if [ -f /tmp/js/$f ]; then
-              echo "--- $f ---"
-              grep -oE '[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_.]*\.(queryOptions|mutationOptions|useQuery|useMutation)' /tmp/js/$f | sort -u
-              grep -rhoE '.{0,150}(签到|领取|signIn|checkin|claim).{0,150}' /tmp/js/$f | head -10
-            fi
-          done
-          echo "=== DONE2 ==="
+          curl -sL --max-time 30 https://www.dzmm.ai/assets/D0QTZXMA.js -o /tmp/task.js
+          echo "task.js size: $(wc -c < /tmp/task.js)"
+          echo "=== has signIn? ==="; grep -oE '.{0,200}signIn.{0,200}' /tmp/task.js | head -12
+          echo "=== has checkin/task router? ==="; grep -oE '.{0,150}(checkin|sign|daily|task|claim|reward).{0,150}' /tmp/task.js | head -25
+          echo "=== trpc proxy access patterns (Xxx.yyy.zzz) ==="
+          grep -oE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(queryOptions|mutationOptions|queryKey|useQuery|useMutation|mutate|query)' /tmp/task.js | sort -u
+          echo "=== chinese task labels ==="
+          grep -oE '.{0,100}(签到|每日|领取|连续|积分).{0,100}' /tmp/task.js | head -25
+          echo "=== all import lines ==="
+          grep -oE 'import[^;]{0,400}' /tmp/task.js | head -20
+          echo "=== DONE3 ==="
