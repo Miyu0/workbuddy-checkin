@@ -1,20 +1,26 @@
-name: dzmm recon3
+name: dzmm recon4
 on:
   workflow_dispatch:
 jobs:
   recon:
     runs-on: ubuntu-latest
     steps:
-      - name: Deep extract task-center chunk
+      - name: Find checkin tRPC call in all chunks
         run: |
-          curl -sL --max-time 30 https://www.dzmm.ai/assets/D0QTZXMA.js -o /tmp/task.js
-          echo "task.js size: $(wc -c < /tmp/task.js)"
-          echo "=== has signIn? ==="; grep -oE '.{0,200}signIn.{0,200}' /tmp/task.js | head -12
-          echo "=== has checkin/task router? ==="; grep -oE '.{0,150}(checkin|sign|daily|task|claim|reward).{0,150}' /tmp/task.js | head -25
-          echo "=== trpc proxy access patterns (Xxx.yyy.zzz) ==="
-          grep -oE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(queryOptions|mutationOptions|queryKey|useQuery|useMutation|mutate|query)' /tmp/task.js | sort -u
-          echo "=== chinese task labels ==="
-          grep -oE '.{0,100}(签到|每日|领取|连续|积分).{0,100}' /tmp/task.js | head -25
-          echo "=== all import lines ==="
-          grep -oE 'import[^;]{0,400}' /tmp/task.js | head -20
-          echo "=== DONE3 ==="
+          curl -sL --max-time 30 https://www.dzmm.ai/ -o /tmp/home.html
+          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/home.html | sort -u > /tmp/chunks.txt
+          mkdir -p /tmp/js
+          while read c; do curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" & done < /tmp/chunks.txt
+          wait
+          echo "downloaded $(ls /tmp/js|wc -l)"
+          echo "=== files containing daily_checkin ==="
+          grep -rl 'daily_checkin' /tmp/js | head -20
+          echo "=== daily_checkin with 400-char context (all files) ==="
+          grep -rhoE '.{0,400}daily_checkin.{0,400}' /tmp/js | head -20
+          echo "=== files containing task-center.actions.claim ==="
+          grep -rl 'onClaim\|onCheckin\|claimDaily' /tmp/js | head -20
+          echo "=== checkinInitiating / onCheckin context ==="
+          grep -rhoE '.{0,400}checkinInitiating.{0,400}' /tmp/js | head -10
+          echo "=== router-level call patterns: X.y.z.mutationOptions ==="
+          grep -rhoE '[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\.(mutationOptions|queryOptions)' /tmp/js | sort -u | grep -iE 'sign|check|task|daily|claim|reward|credit|point|mission' | head -80
+          echo "=== DONE4 ==="
