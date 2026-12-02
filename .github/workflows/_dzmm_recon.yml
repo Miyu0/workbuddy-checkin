@@ -1,0 +1,40 @@
+name: dzmm recon
+on:
+  workflow_dispatch:
+jobs:
+  recon:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch JS and extract tRPC procedure names
+        run: |
+          echo "=== fetch homepage ==="
+          curl -sL --max-time 30 https://www.dzmm.ai/ -o /tmp/home.html
+          echo "homepage size: $(wc -c < /tmp/home.html)"
+          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/home.html | sort -u > /tmp/chunks.txt
+          echo "chunks from homepage:"
+          cat /tmp/chunks.txt
+          # also get the full deps list from main chunk
+          curl -sL --max-time 30 https://www.dzmm.ai/assets/BkDCvKBT.js -o /tmp/main.js
+          curl -sL --max-time 30 https://www.dzmm.ai/assets/CPj4nzlF.js -o /tmp/shell.js
+          grep -oE 'assets/[A-Za-z0-9_.-]+\.js' /tmp/main.js /tmp/shell.js | sed 's/.*assets/assets/' | sort -u >> /tmp/chunks.txt
+          sort -u /tmp/chunks.txt -o /tmp/chunks.txt
+          echo "=== total chunks: $(wc -l < /tmp/chunks.txt) ==="
+          mkdir -p /tmp/js
+          while read c; do
+            curl -sL --max-time 20 "https://www.dzmm.ai/$c" -o "/tmp/js/$(basename $c)" &
+          done < /tmp/chunks.txt
+          wait
+          echo "=== downloaded: $(ls /tmp/js | wc -l) files, $(du -sh /tmp/js | cut -f1) ==="
+          echo "=== procedure-like strings (.method names) ==="
+          cat /tmp/js/* | grep -oE '[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*' | \
+            grep -iE 'sign|checkin|task|daily|credit|point|reward|claim|login|auth|user\.|account|mission|award|attend' | \
+            sort -u | head -200
+          echo "=== trpc paths in source ==="
+          cat /tmp/js/* | grep -oE '/api/trpc/[A-Za-z0-9_.]+' | sort -u | head -200
+          echo "=== chinese keyword contexts ==="
+          for kw in 签到 每日任务 积分 连续签到 领取; do
+            echo "--- $kw ---"
+            grep -rl "$kw" /tmp/js 2>/dev/null | head -5
+            grep -rhoE ".{0,120}$kw.{0,120}" /tmp/js 2>/dev/null | head -8
+          done
+          echo "=== DONE ==="
