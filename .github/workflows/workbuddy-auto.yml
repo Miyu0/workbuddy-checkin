@@ -2,10 +2,31 @@ name: WorkBuddy 自动签到（永久续期）
 
 on:
   schedule:
-    # 北京时间 00:05 主执行、12:05 备用（UTC 16:05 / 04:05，避开整点高负载）
-    # 每次运行都会签到并领取成长中心旅行礼物；重复签到会自动跳过
-    - cron: "5 16 * * *"
-    - cron: "5 4 * * *"
+    # 北京时间每天 00:00 起每 2 小时触发一次（00:00、02:00 … 22:00），直接使用时区 Asia/Shanghai；重复签到会自动跳过
+    - cron: "0 0 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 2 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 4 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 6 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 8 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 10 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 12 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 14 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 16 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 18 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 20 * * *"
+      timezone: Asia/Shanghai
+    - cron: "0 22 * * *"
+      timezone: Asia/Shanghai
   workflow_dispatch:
 
 permissions:
